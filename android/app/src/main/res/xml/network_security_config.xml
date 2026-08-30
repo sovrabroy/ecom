@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The shop API is currently served over http://, which Android blocks by
+  default since API 28. Cleartext is allowed for this one domain only — every
+  other host still requires https. Once the site has an SSL certificate, delete
+  this file, drop android:networkSecurityConfig from the manifest and switch
+  ApiConfig.host to https.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">eco.sovrabroy.online</domain>
+    </domain-config>
+    <base-config cleartextTrafficPermitted="false"/>
+</network-security-config>
