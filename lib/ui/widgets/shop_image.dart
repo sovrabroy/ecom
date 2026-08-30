@@ -44,8 +44,8 @@ class ShopImage extends StatelessWidget {
                 width: width,
                 height: height,
                 fadeInDuration: AppMotion.fast,
-                placeholder: (_, __) => const _Placeholder(),
-                errorWidget: (_, __, ___) => const _Placeholder(broken: true),
+                placeholder: (_, _) => const _Placeholder(),
+                errorWidget: (_, _, _) => const _Placeholder(broken: true),
               )
             : const _Placeholder(broken: true),
       ),

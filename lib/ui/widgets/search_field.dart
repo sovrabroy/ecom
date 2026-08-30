@@ -63,7 +63,7 @@ class SearchField extends StatelessWidget {
               ),
             ),
           ),
-          if (trailing != null) trailing!,
+          ?trailing,
           const SizedBox(width: AppSpacing.xs),
         ],
       ),

@@ -22,6 +22,9 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          # Pinned so CI matches the local dev SDK — a floating stable channel
+          # already broke the build once (a renamed framework class).
+          flutter-version: 3.44.1
           channel: stable
           cache: true
 
@@ -31,7 +34,11 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze
+        # Style-level infos should not block an APK build; errors still do.
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        run: flutter test
 
       - name: Build release APK
         run: flutter build apk --release

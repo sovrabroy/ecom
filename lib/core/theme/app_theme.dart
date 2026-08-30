@@ -277,13 +277,10 @@ class AppTheme {
         ),
       ),
 
-      // Subtle, functional page transitions only.
-      pageTransitionsTheme: const PageTransitionsTheme(
-        builders: <TargetPlatform, PageTransitionsBuilder>{
-          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        },
-      ),
+      // Page transitions are left at the platform default on purpose: the
+      // named builders (Cupertino/FadeForwards/etc.) have shifted between
+      // Flutter versions, and the default already matches the calm, subtle
+      // motion this design calls for.
     );
   }
 }

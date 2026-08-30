@@ -156,7 +156,7 @@ class _ProductRail extends StatelessWidget {
         padding: AppSpacing.pageH,
         itemCount: items.length,
         clipBehavior: Clip.none,
-        separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.sm),
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
         itemBuilder: (context, index) => DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: AppRadius.rLg,
