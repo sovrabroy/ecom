@@ -4,12 +4,15 @@ import '../../core/api/api_exception.dart';
 import '../../core/theme/theme.dart';
 import '../../data/catalog_repository.dart';
 import '../../models/models.dart';
+import '../../state/product_query.dart';
 import '../widgets/async_states.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_card_mapper.dart';
 import '../widgets/search_field.dart';
 import '../widgets/section_header.dart';
 import 'product_detail_screen.dart';
+import 'product_list_screen.dart';
+import 'search_screen.dart';
 
 /// Landing screen: greeting header, category strip, promo card and the three
 /// product rails from `/home`.
@@ -70,6 +73,28 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Every rail's "সব দেখুন" and every category tile lands on the same listing
+  /// screen; only the [ProductQuery] differs, so the API does the filtering.
+  void _openList(String title, ProductQuery query) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProductListScreen(
+          title: title,
+          query: query,
+          repository: _repo,
+        ),
+      ),
+    );
+  }
+
+  void _openSearch() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SearchScreen(repository: _repo, autofocus: true),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -104,8 +129,15 @@ class _HomeScreenState extends State<HomeScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpacing.huge),
       children: [
-        _Header(shop: _settings?.shop),
-        if (feed.categories.isNotEmpty) _CategoryStrip(categories: feed.categories),
+        _Header(shop: _settings?.shop, onSearchTap: _openSearch),
+        if (feed.categories.isNotEmpty)
+          _CategoryStrip(
+            categories: feed.categories,
+            onOpen: (category) => _openList(
+              category.name,
+              ProductQuery(categorySlug: category.slug),
+            ),
+          ),
         const _PromoBanner(),
         if (feed.offers.isNotEmpty)
           _ProductRail(
@@ -119,9 +151,18 @@ class _HomeScreenState extends State<HomeScreen> {
             title: 'জনপ্রিয় পণ্য',
             products: feed.featured,
             onTap: _openProduct,
+            onAction: () => _openList(
+              'জনপ্রিয় পণ্য',
+              const ProductQuery(featuredOnly: true),
+            ),
           ),
         if (feed.newArrivals.isNotEmpty)
-          _NewArrivalGrid(products: feed.newArrivals, onTap: _openProduct),
+          _NewArrivalGrid(
+            products: feed.newArrivals,
+            onTap: _openProduct,
+            onAction: () =>
+                _openList('নতুন এসেছে', const ProductQuery(sort: 'newest')),
+          ),
         if (feed.isEmpty)
           const Padding(
             padding: EdgeInsets.only(top: AppSpacing.huge),
@@ -133,9 +174,10 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 /// Greeting + search row on the lavender wash.
 class _Header extends StatelessWidget {
-  const _Header({this.shop});
+  const _Header({this.shop, this.onSearchTap});
 
   final ShopInfo? shop;
+  final VoidCallback? onSearchTap;
 
   @override
   Widget build(BuildContext context) {
@@ -154,16 +196,9 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 2),
           Text(shop?.name ?? 'Eco Shop', style: AppType.h1),
           const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              const Expanded(child: SearchField(readOnly: true)),
-              const SizedBox(width: AppSpacing.sm),
-              CircleIconButton(
-                icon: Icons.shopping_bag_outlined,
-                onTap: () {},
-              ),
-            ],
-          ),
+          // No cart icon yet: the backend has no cart endpoint, and this app
+          // shows nothing it cannot back with real data.
+          SearchField(readOnly: true, onTap: onSearchTap),
         ],
       ),
     );
@@ -172,9 +207,10 @@ class _Header extends StatelessWidget {
 
 /// Horizontal category tiles built from the live category tree.
 class _CategoryStrip extends StatelessWidget {
-  const _CategoryStrip({required this.categories});
+  const _CategoryStrip({required this.categories, required this.onOpen});
 
   final List<Category> categories;
+  final ValueChanged<Category> onOpen;
 
   static const List<IconData> _icons = [
     Icons.devices_other_rounded,
@@ -202,31 +238,35 @@ class _CategoryStrip extends StatelessWidget {
           final category = items[index];
           return SizedBox(
             width: 76,
-            child: Column(
-              children: [
-                Container(
-                  height: 60,
-                  width: 60,
-                  decoration: BoxDecoration(
-                    color: AppColors.lavenderSoft,
-                    borderRadius: AppRadius.rMd,
-                    border: Border.all(color: AppColors.border),
+            child: InkWell(
+              borderRadius: AppRadius.rMd,
+              onTap: () => onOpen(category),
+              child: Column(
+                children: [
+                  Container(
+                    height: 60,
+                    width: 60,
+                    decoration: BoxDecoration(
+                      color: AppColors.lavenderSoft,
+                      borderRadius: AppRadius.rMd,
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Icon(
+                      _icons[index % _icons.length],
+                      color: AppColors.primary,
+                      size: 26,
+                    ),
                   ),
-                  child: Icon(
-                    _icons[index % _icons.length],
-                    color: AppColors.primary,
-                    size: 26,
+                  const SizedBox(height: 6),
+                  Text(
+                    category.name,
+                    style: AppType.caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  category.name,
-                  style: AppType.caption,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },
@@ -293,19 +333,21 @@ class _ProductRail extends StatelessWidget {
     required this.products,
     required this.onTap,
     this.subtitle,
+    this.onAction,
   });
 
   final String title;
   final String? subtitle;
   final List<Product> products;
   final ValueChanged<Product> onTap;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(title: title, subtitle: subtitle, onAction: () {}),
+        SectionHeader(title: title, subtitle: subtitle, onAction: onAction),
         SizedBox(
           height: 278,
           child: ListView.separated(
@@ -330,10 +372,15 @@ class _ProductRail extends StatelessWidget {
 
 /// Two-column grid for the new-arrivals block.
 class _NewArrivalGrid extends StatelessWidget {
-  const _NewArrivalGrid({required this.products, required this.onTap});
+  const _NewArrivalGrid({
+    required this.products,
+    required this.onTap,
+    this.onAction,
+  });
 
   final List<Product> products;
   final ValueChanged<Product> onTap;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -343,7 +390,7 @@ class _NewArrivalGrid extends StatelessWidget {
         SectionHeader(
           title: 'নতুন এসেছে',
           subtitle: 'সদ্য যোগ হওয়া পণ্য',
-          onAction: () {},
+          onAction: onAction,
         ),
         GridView.builder(
           padding: AppSpacing.pageH,
